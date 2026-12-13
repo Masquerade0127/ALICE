@@ -1,0 +1,4 @@
+models/*.gguf
+build
+*.o
+*.so
