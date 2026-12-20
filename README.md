@@ -17,3 +17,20 @@ A local AI assistant and engineering lab, focus on deploying, optimizing and int
 - Empirical notes on the 3B model:
   - At `temperature = 0.2`, outputs still vary across runs due to sampling (the same prompt produced 3 different fix strategies).
   - Catches basic bugs but still introduces subtle issues without verification: off-by-one check (`> 16` instead of `>= 16`), missing `free()` on the normal path, and hallucinations/repetition when also translating to Java (`\0` appended to `String`, confusing GC with `delete`/`free`).
+
+## 2026-12-20: Project 1 Wrap-Up & Quantization Comparison (`local-ai-cpp-lab`)
+- Server launch (`Q8_0`, run from `~/ai-workspace`):
+  - `./llama.cpp/build/bin/llama-server -m ./local-ai-cpp-lab/models/qwen2.5-coder-3b-instruct-q8_0.gguf -ngl 99 -c 4096 --port 8080 --host 127.0.0.1`
+  - Runtime config: `n_slots = 4`, `n_ctx_slot = 4096`, `kv_unified = 'true'`, `graphs reused = 457`, `graph reallocs = 0 / 0`; VRAM usage `3459MiB / 4096MiB` (`nvidia-smi`, PID `28019`).
+  - Non-fatal startup warnings: `common_fit_params` aborted because `-ngl 99` was explicitly set, no API key / open CORS on `127.0.0.1`, and `control-looking token: 128247 '</s>'` overridden.
+- Benchmark (`python3 ./src/analyze_bug.py <sample>`):
+  - `samples/unchecked_malloc.c` (`prompt=124, cache=0, new=124`):
+    - `Q4_K_M`: `output=588`, `pp = 252.5 t/s`, `tg = 75.1 t/s`, `finish_reason: stop`.
+    - `Q8_0`: `output=460`, `pp = 172.6 t/s`, `tg = 49.9 t/s`, `finish_reason: stop` (~32% slower `pp`, ~34% slower `tg`).
+  - `samples/use_after_free.c` (`prompt=146, cache=54, new=92`):
+    - `Q4_K_M`: `output=559`, `pp = 217.5 t/s`, `tg = 74.6 t/s`, `finish_reason: stop`.
+    - `Q8_0`: `output=290`, `pp = 190.3 t/s`, `tg = 48.6 t/s`, `finish_reason: stop` (~13% slower `pp`, ~35% slower `tg`).
+- Empirical comparison (`Q4_K_M` vs `Q8_0`):
+  - `unchecked_malloc.c`: `Q4_K_M` caught the missing `NULL` check but flagged a false-positive `strcpy` buffer-size warning and copy-pasted C checks to Java (`new String("hello") == null`); `Q8_0` produced a cleaner C fix and correctly noted Java GC (no `free`), though it still wrote `new String(new char[32])` before overwriting with `"hello"` and drifted to English under `Giải thích Java`.
+  - `use_after_free.c`: `Q4_K_M` named the bug but kept the UAF in C (checked `if (buf != NULL)` after `free(buf)` without assigning `buf = NULL`) and hallucinated an unused `Scanner` + `buf = null; // Free the memory` in Java; `Q8_0` avoided UAF by re-allocating after `free(buf)` (safe but redundant vs printing before `free`), inaccurately stated freed memory could be read by other programs, and omitted the Java section and `###` headings despite `finish_reason: stop`.
+- Key takeaway: `Q8_0` fits in 4GB VRAM with noticeable reasoning gains over `Q4_K_M` at ~34–35% lower `tg`, but a 3B model still requires compiler/human verification for both code correctness and instruction adherence.
