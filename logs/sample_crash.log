@@ -1,0 +1,5 @@
+[2026-12-30 22:58:11] INFO  server started on port 9001
+[2026-12-30 22:59:04] INFO  handle_request() id=402 received
+[2026-12-30 22:59:04] DEBUG parse_payload() freed buffer at 0x55a3b2c0
+[2026-12-30 22:59:04] ERROR process_session() accessed freed pointer 0x55a3b2c0
+[2026-12-30 22:59:04] FATAL Segmentation fault (SIGSEGV) in process_session()

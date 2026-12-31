@@ -1,0 +1,42 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "list_files",
+      "description": "List files inside allowed directories (logs or samples).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subdir": {
+            "type": "string",
+            "enum": ["logs", "samples"],
+            "description": "Subdirectory to list."
+          }
+        },
+        "required": ["subdir"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "read_log_file",
+      "description": "Read lines from a file inside logs/ or samples/.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Relative path, e.g. logs/sample_crash.log"
+          },
+          "max_lines": {
+            "type": "integer",
+            "default": 200,
+            "description": "Maximum number of lines to read."
+          }
+        },
+        "required": ["path"]
+      }
+    }
+  }
+]

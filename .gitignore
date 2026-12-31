@@ -2,3 +2,5 @@ models/*.gguf
 build
 *.o
 *.so
+__pycache__/
+*.py[cod]
